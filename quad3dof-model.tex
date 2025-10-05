@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[parfill]{parskip}    % Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{hyperref}
+\hypersetup{bookmarks, colorlinks=true, linkcolor=black,urlcolor=blue,pdftitle={Untitled},pdfauthor={E. Frazzoli}}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathptmx, courier, pifont} 
+\usepackage[scaled=0.92]{helvet} % 92% is suitable with Times 
+\usepackage{cite,color,comment,xspace}
+%\usepackage{savetrees}
+\usepackage{tikz}
+\usepackage{cite}
+
+\graphicspath{{fig/}}
+
+\newcommand{\efmargin}[2]{{\color{blue}#1} \marginpar{\scriptsize\raggedright{\color{blue}#2}}}
+\newcommand{\reals}{\ensuremath{\mathbb{R}}}
+\newcommand{\integers}{\ensuremath{\mathbb{Z}}}
+\newcommand{\naturals}{\ensuremath{\mathbb{N}}}
+\newcommand{\D}{\displaystyle}
+\newcommand{\todo}[1]{\par\noindent{\raggedright\sc{#1}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\eps}{\epsilon} 
+
+\title{A simple 3-dof Quadrotor model}
+\author{Emilio Frazzoli\\Institute for Dynamic Systems and Control\\
+ETH Z\"{u}rich}
+\date{} 
+		
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{eqnarray*}
+    m \ddot x &=& -(T_1 + T_2) \cos(\eps) \sin (\theta) + (T_1-T_2) \sin (\eps) \cos (\theta)\\
+    m \ddot y &=& (T_1+T_2) \cos (\eps) \cos (\theta) + (T_1-T_2) \sin (\eps) \sin (\theta) - mg\\
+    J \ddot \theta &=& l (T_2-T_1) \cos (\eps)
+\end{eqnarray*}
+
+If we define 
+$$v = (T_1+T_2)/mg, \mbox{ and } u = (T_2-T_1)/mg,$$
+the above equations become: 
+\begin{eqnarray*}
+    \ddot x &=& -g\, \cos(\eps) \sin (\theta) \cdot v - g\, \sin (\eps) \cos (\theta) \cdot u\\
+    \ddot y &=& g\, \cos (\eps) \cos (\theta)\cdot v - g\, \sin (\eps) \sin (\theta) \cdot u - g\\
+    \ddot \theta &=& \frac{mgl}{J} \cos (\eps) \cdot u
+\end{eqnarray*}
+
+Setting the state derivatives to zero, we get two classes of 
+equilibria, i.e., the ``upright'' equilibrium with 
+
+$$u_\mathrm{eq} = 0, \quad v_\mathrm{eq} = 1/\cos(\eps), \quad \theta_\mathrm{eq} = 0,$$
+and the ``upside-down'' equilibrium with
+$$u_\mathrm{eq} = 0, \quad v_\mathrm{eq} = -1/\cos(\eps), \quad \theta_\mathrm{eq} = \pi.$$
+
+(Note that, since we are ignoring aerodynamic drag, 
+those equilibria include not only the case of hovering, but also 
+flight at constant speed.)
+
+Let us linearize the system around the upright equilibrium ($\cos(\theta_\mathrm{eq})=+1$). We 
+get 
+\begin{eqnarray*}
+    \delta \ddot x &=& -g \cdot \delta \theta  - g \sin(\eps)  \cdot \delta u\\
+    \delta \ddot y &=& g \cos (\eps)  \cdot \delta v  \\
+    \delta \ddot \theta &=& \frac{mgl}{J} \cos (\eps) \cdot \delta u 
+\end{eqnarray*}
+
+In standard state-space form $\dot {\bf x} = A {\bf x} + B {\bf u}$,
+this translates to
+$$
+A = \begin{bmatrix} 
+    0 & 0 & 0 & 1 & 0 & 0\\
+    0 & 0 & 0 & 0 & 1 & 0\\
+    0 & 0 & 0 & 0 & 0 & 1\\
+    0 & 0 & -g & 0 & 0 & 0\\
+    0 & 0 & 0 & 0 & 0 & 0\\
+    0 & 0 & 0 & 0 & 0 & 0
+\end{bmatrix}, \qquad 
+B = \begin{bmatrix} 
+    0 & 0\\
+    0 & 0\\
+    0 & 0\\
+    -g \sin(\eps) & 0\\
+    0 & g \cos(\eps)\\
+    \frac{mgl}{J} \cos(\eps) & 0
+\end{bmatrix}.
+$$
+Assuming that we can only measure the position of the quadrotor, we also have
+$$C = \begin{bmatrix}
+    1 & 0 & 0 & 0 & 0 & 0\\
+    0 & 1 & 0 & 0 & 0 & 0
+\end{bmatrix}, \qquad 
+D = \begin{bmatrix}
+    0 & 0\\
+    0 & 0
+\end{bmatrix}.
+$$
+
+Computing the transfer function $G = C (sI-A)^{-1} B + D$, we get
+$$
+G(s) = \begin{bmatrix}
+    \frac{-Jg\sin(\eps) \, s^2 + lg^2m \cos(\eps)}{Js^4} & 0\\
+    0 & \frac{g \cos(\eps)}{s^2}
+\end{bmatrix}
+$$
+
+Clearly, the system can be decoupled into two SISO systems, namely the 
+longitudinal dynamics (i.e., the dynamics along the $x$ axis)
+$$G_{xu}(s) = -\frac{gJ\sin(\eps) \, s^2 + lg^2m \cos(\eps)}{Js^4},$$
+and the vertical dynamics (i.e., the dynamics along the $y$ axis): 
+$$G_{yv}(s) = \frac{g \cos(\eps)}{s^2}.$$
+Assuming a positive dihedral ($\eps > 0$), the longitudnal dynamics is given by a 4-th order integrator (4 poles at the origin),
+with two complex conjugate zeros at $s = \pm j \sqrt{\frac{lgm}{J \tan(\eps)}}$. The vertical dynamics is given by a 2-nd order integrator (2 poles at the origin),
+and no zeros. 
+
+For the inverted equilibrium ($\cos(\theta_\mathrm{eq})=-1$), we get
+\begin{eqnarray*}
+    \delta \ddot x &=& g \cdot \delta \theta  + g \sin(\eps)  \cdot \delta u\\
+    \delta \ddot y &=& -g \cos (\eps)  \cdot \delta v  \\
+    \delta \ddot \theta &=& \frac{mgl}{J} \cos (\eps) \cdot \delta u 
+\end{eqnarray*}
+
+The state-space model is the same as in the upright case, except for the sign of certain elements of the $B$ matrix, i.e., 
+$$B = \begin{bmatrix} 
+    0 & 0\\
+    0 & 0\\
+    0 & 0\\
+    g \sin(\eps) & 0\\
+    0 & -g \cos(\eps)\\
+    \frac{mgl}{J} \cos(\eps) & 0
+\end{bmatrix}.
+$$
+Proceeding as before, we get the transfer functions
+$$G_{xu}(s) = \frac{gJ\sin(\eps) \, s^2 -lg^2m \cos(\eps)}{Js^4},$$
+and
+$$G_{yv}(s) = \frac{-g \cos(\eps)}{s^2}.$$
+
+The vertical dynamics is essentially unchanged --- except for a minus sign. If the quadrotor is upside down, increasing the thrust will result in the quadrotor accelerating downwards..
+The longitudinal dynamics, on the other hand, is still given by a 4-th order integrator, but now the zeros are at
+$$s =  \pm \sqrt{\frac{lgm}{J\tan(\eps)}}.$$
+In other words, now there is a (strictly) non-minimum phase zero. 
+
+\end{document}  
